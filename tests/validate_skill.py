@@ -66,7 +66,7 @@ class TestScaffold(unittest.TestCase):
     def test_plugin_json(self):
         data = json.loads(read(ROOT / ".claude-plugin/plugin.json"))
         self.assertEqual(data["name"], "english-teaching")
-        self.assertEqual(data["version"], "2.21.0")
+        self.assertEqual(data["version"], "2.21.1")
         self.assertEqual(data["license"], "MIT")
         self.assertIn("ratherlegit/english-teaching", data["repository"])
 
@@ -105,8 +105,8 @@ class TestScaffold(unittest.TestCase):
     def test_tutoring_final_check_before_delivering(self):
         text = read(TUTOR_DIR / "SKILL.md")
         self.assertIn("Final check before delivering", text)
-        block = text.split("Final check before delivering", 1)[1][:2500]
-        for phrase in ["Word-bank order", "Role, not name", "No privacy language", "No tutor words", "Grammar consistency", "Decision Meeting", "secret"]:
+        block = text.split("Final check before delivering", 1)[1][:4000]
+        for phrase in ["Word-bank order", "Answer position", "Role, not name", "No privacy language", "No tutor words", "Grammar consistency", "Decision Meeting", "secret"]:
             self.assertIn(phrase, block, phrase)
 
     def test_tutoring_grammar_must_follow_its_own_rule(self):
@@ -117,8 +117,8 @@ class TestScaffold(unittest.TestCase):
     def test_classroom_final_check_before_delivering(self):
         text = read(SKILL_MD)
         self.assertIn("Final check before delivering", text)
-        block = text.split("Final check before delivering", 1)[1][:2500]
-        for phrase in ["Word-bank order", "Grammar consistency", "Controlled Practice", "No teacher words"]:
+        block = text.split("Final check before delivering", 1)[1][:4000]
+        for phrase in ["Word-bank order", "Answer position", "Grammar consistency", "Controlled Practice", "No teacher words"]:
             self.assertIn(phrase, block, phrase)
 
     def test_classroom_controlled_practice_and_grammar_consistency(self):
