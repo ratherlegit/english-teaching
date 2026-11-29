@@ -7,6 +7,7 @@ Usage:
                       [--split mm:ss] [--phase-names A,B] [--scores F,V,G] [--level B1+] [--talk-pct N]
                       [--allow-unmatched]
   error_ledger.py show <slug> [--write] [--records-dir DIR] [--backup-dir DIR]
+  error_ledger.py retime <slug> [--write]   (restate saved talk shares in time instead of words)
   error_ledger.py score <slug> <YYYY-MM-DD> <fluency> <vocabulary> <grammar> <level> [talk_pct]   (half points allowed, e.g. 18.5)
   error_ledger.py history <slug>
   error_ledger.py phases <slug>
@@ -76,7 +77,9 @@ def tutor_metrics(transcript, student, tutor, split=None):
 
     def pack(m):
         tot = (m["student_words"] + m["tutor_words"]) or 1
-        return {"student_pct": round(100 * m["student_words"] / tot),
+        clock = (m["student_sec"] + m["tutor_sec"]) or 1
+        return {"student_pct": round(100 * m["student_sec"] / clock),
+                "student_word_pct": round(100 * m["student_words"] / tot),
                 "tutor_wpm": round(m["pace"]) if m["pace"] else None,
                 "long_turns": len(m["long"]), "tutor_turns": m["tutor_turns"],
                 "questions": m["questions"], "answered": m["answered"],
@@ -89,12 +92,21 @@ def tutor_metrics(transcript, student, tutor, split=None):
     return out
 
 
+def tutor_turns(transcript):
+    import importlib.util
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location("tutor_stats", os.path.join(here, "tutor_stats.py"))
+    ts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ts)
+    return ts.parse(transcript)
+
+
 def render_tutor(led):
     rows = [(s["date"], s["tutor"]["whole"]) for s in sorted(led.get("sessions", []), key=lambda x: x["date"])
             if s.get("tutor")]
     if not rows:
         return ""
-    out = ["| Date | Student talk | Tutor pace (wpm) | Long explanations (100+ words) | Questions with a 15+ word answer | Stacked questions | Repetition requests |",
+    out = ["| Date | Student talk (time) | Tutor pace (wpm) | Long explanations (100+ words) | Questions with a 15+ word answer | Stacked questions | Repetition requests |",
            "|---|---|---|---|---|---|---|"]
     for d, m in rows:
         pace = m["tutor_wpm"] if m["tutor_wpm"] is not None else "n/a"
@@ -401,7 +413,7 @@ def render_history(led):
     rows = sorted(led.get("scores", []), key=lambda r: r["date"])
     if not rows:
         return ""
-    out = ["| Date | Level | Fluency | Vocabulary | Grammar | Score | Student talk | Average of last 3 |",
+    out = ["| Date | Level | Fluency | Vocabulary | Grammar | Score | Student talk (time) | Average of last 3 |",
            "|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows):
         talk = f"{r['talk_pct']}%" if r.get("talk_pct") is not None else "n/a"
@@ -553,6 +565,33 @@ def main():
         sess["tutor"] = tutor_metrics(a[3], a[4], tutor, split_seconds(split) if split else None)
         json.dump(led, open(ledger_path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         print(render_tutor(led))
+        return
+    elif cmd == "retime":
+        # Restate each saved session's talk share in time (it was stored in words before).
+        tdir = os.path.join(records, "transcripts")
+        changed = []
+        for r in led.get("scores", []):
+            path = os.path.join(tdir, f"{slug}-{r['date']}-transcript.md")
+            if not os.path.exists(path):
+                continue
+            who = {}
+            for t in tutor_turns(path):
+                who[t["who"]] = who.get(t["who"], 0) + t["n"]
+            others = [k for k in who if k != tutor]
+            if not others:
+                continue
+            stu = max(others, key=who.get)
+            new = tutor_metrics(path, stu, tutor)["whole"]["student_pct"]
+            changed.append(f"{r['date']}: {r.get('talk_pct')}% of words -> {new}% of time")
+            r["talk_pct"] = new
+        if not changed:
+            sys.exit(f"No transcripts found for {slug} in {tdir}")
+        print("\n".join(changed))
+        if write:
+            json.dump(led, open(ledger_path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            print("Saved. Re-run `history` for the table.")
+        else:
+            print("Dry run; add --write to save.")
         return
     elif cmd == "phases":
         table = render_phases(led)

@@ -66,7 +66,7 @@ class TestScaffold(unittest.TestCase):
     def test_plugin_json(self):
         data = json.loads(read(ROOT / ".claude-plugin/plugin.json"))
         self.assertEqual(data["name"], "english-teaching")
-        self.assertEqual(data["version"], "2.21.1")
+        self.assertEqual(data["version"], "2.22.0")
         self.assertEqual(data["license"], "MIT")
         self.assertIn("ratherlegit/english-teaching", data["repository"])
 
@@ -599,6 +599,39 @@ class TestStudentAnalysisSkill(unittest.TestCase):
         self.assertIn("tutor pace: about 67 wpm over 1 turns", out.stdout)
         self.assertIn("stacking 2+ questions: 1 of 2", out.stdout)
         self.assertIn("requests for repetition or help: 1", out.stdout)
+
+    def test_talk_time_is_measured_in_minutes_not_words(self):
+        # Student says 10 words in 90 s, tutor says 90 words in 30 s: words say 10%, the clock says 75%.
+        sample = ("# T\n\n---\n\n**[00:00] Maria:** " + ("w " * 10) + "\n\n"
+                  "**[01:30] Tutor:** " + ("w " * 90) + "\n\n**[02:00] Maria:** ok\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.md"
+            path.write_text(sample, encoding="utf-8")
+            out = subprocess.run([sys.executable, "-I", str(SA_DIR / "scripts" / "tutor_stats.py"), str(path), "Maria"],
+                                 capture_output=True, text=True)
+            talk = subprocess.run([sys.executable, "-I", str(SA_DIR / "scripts" / "talk_stats.py"), str(path), "Maria"],
+                                  capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("talk time student 2 min (75%)", out.stdout)
+        self.assertIn("words (context only): student 11 (11%)", out.stdout)
+        self.assertIn("talk time: Maria 2 min (75%)", talk.stdout)
+
+    def test_ledger_retime_restates_saved_talk_share(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = ("# T\n\n---\n\n**[00:00] Maria:** " + ("w " * 10) + "\n\n"
+                      "**[01:30] Tutor:** " + ("w " * 90) + "\n\n**[02:00] Maria:** ok\n")
+            Path(tmp, "transcripts").mkdir()
+            Path(tmp, "transcripts", "maria-2026-01-01-transcript.md").write_text(sample, encoding="utf-8")
+            led = [sys.executable, "-I", str(SA_DIR / "scripts" / "error_ledger.py")]
+            subprocess.run([*led, "score", "maria", "2026-01-01", "18", "15", "14", "B1.4", "11", "--records-dir", tmp],
+                           capture_output=True, text=True)
+            dry = subprocess.run([*led, "retime", "maria", "--records-dir", tmp], capture_output=True, text=True)
+            self.assertIn("11% of words -> 75% of time", dry.stdout)
+            self.assertIn("Dry run", dry.stdout)
+            subprocess.run([*led, "retime", "maria", "--write", "--records-dir", tmp], capture_output=True, text=True)
+            hist = subprocess.run([*led, "history", "maria", "--records-dir", tmp], capture_output=True, text=True)
+            self.assertIn("| B1.4 |", hist.stdout)
+            self.assertIn("| 75% |", hist.stdout)
 
     def test_ledger_saves_and_shows_tutor_metrics(self):
         with tempfile.TemporaryDirectory() as tmp:

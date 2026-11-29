@@ -20,14 +20,14 @@ Build it only on request ("one-pager for <student>") from the latest Analysis se
 5. **Strengths**: 3 bullets, each with a quoted example or a concrete observation
 6. **Work on next**: top 3 error patterns, each with a quoted example and the fix in plain words
 7. **Vocabulary check**: one line each for solid, needs a hint, re-teach (omit if the lesson did no review)
-8. **Talk time**: one line with a bar, for example `Student ■■■■■■■□□□□□□□□□□□□□ 38% | Tutor 62%` (20 squares in total, filled squares = student percentage rounded to the nearest 5%)
+8. **Talk time**: one line with a bar, for example `Student ■■■■■■■■■■□□□□□□□□□□ 50% | Tutor 50%` (20 squares in total, filled squares = student share of talk time rounded to the nearest 5%; time, not words)
 9. **Next lesson focus**: 3 bullets that follow the profile's tutor preferences
 10. **Confidence**: one line (single recording, recording conditions, labels inferred, and the task mix when it was not like-for-like, for example a prepared monologue)
 
 ## Template
 ```
 # Maria: One-Page Summary
-*Level B1+ | Score 63/100 (last-3 average 62, differences under 3 are noise) | Updated 2026-10-28 | Based on 3 recordings*
+*Level B1.4 | Score 63/100 (last-3 average 62, differences under 3 are noise) | Updated 2026-10-28 | Based on 3 recordings*
 
 | Fluency | Vocabulary | Grammar |
 |---|---|---|

@@ -14,7 +14,7 @@ Every lesson report ends its findings with a short "Tips for you" section about 
 
 ## How to get the evidence
 Run `python3 -I scripts/tutor_stats.py <transcript.md> <StudentName> --split <mm:ss>` where `<mm:ss>` is the time the lesson changes mode (for example open conversation ends and tutor-led review begins; choose it by reading the transcript). It prints, for the whole lesson and each part:
-- the student's share of words
+- the student's share of talk time (minutes), with word share for context
 - tutor turns of 100+ words (how many, the longest and when)
 - tutor questions, and how many got a student answer of 15+ words
 - the share of student turns that are 5 words or fewer
